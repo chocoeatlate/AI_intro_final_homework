@@ -1,0 +1,5 @@
+dataset,direction,clip_hits,llm2clip_hits,queries,clip_r1_percent,llm2clip_r1_percent,gain_pp,paper_clip_r1_percent,paper_llm2clip_15m_r1_percent
+flickr30k,I2T,853,944,1000,85.30,94.40,9.10,85.2,93.0
+flickr30k,T2I,3234,4115,5000,64.68,82.30,17.62,65.0,83.5
+urban1k,I2T,683,943,1000,68.30,94.30,26.00,68.3,91.5
+urban1k,T2I,560,951,1000,56.00,95.10,39.10,55.6,94.1

@@ -205,10 +205,10 @@ def load_towers(name):
         # Keep the pinned package local and avoid fetching Python code at inference time.
         sys.path.insert(0, str(external))
         from configuration_clip import CLIPConfig
-        from modeling_clip import CLIPModel as ReleasedCLIP
+        from modeling_clip import LLM2CLIPModel
 
         config = CLIPConfig.from_pretrained(external, local_files_only=True)
-        model = ReleasedCLIP.from_pretrained(external, config=config, local_files_only=True, torch_dtype=torch.bfloat16)
+        model = LLM2CLIPModel.from_pretrained(external, config=config, local_files_only=True, torch_dtype=torch.bfloat16)
     return model.to("cuda").eval(), processor
 
 
@@ -259,10 +259,13 @@ def truncation_control(model, rows, owner, images, full_predictions):
     ranked, hit = candidate_matches(matrix, owner, "t2i")
     prefix_hits = np.array(hit.tolist(), dtype=int)
     full_hits = np.array(full_predictions["hit"], dtype=int)
+    prefix_ranks = ranked[:, 0].tolist()
+    full_ranks = full_predictions["top1_indices"]
     stable = np.ones(len(rows), dtype=bool)
     stable[changed] = False
-    assert np.array_equal(prefix_hits[stable], full_hits[stable])
-    assert np.array_equal(np.array(ranked[:, 0].tolist())[stable], np.array(full_predictions["top1_indices"])[stable])
+    if stable.any():
+        assert np.array_equal(prefix_hits[stable], full_hits[stable])
+        assert np.array_equal(np.array(prefix_ranks)[stable], np.array(full_ranks)[stable])
     diff = (full_hits - prefix_hits)[changed]
     bootstrap = np.random.default_rng(2026)
     samples = bootstrap.choice(diff, (2000, len(diff)), replace=True).mean(axis=1) if len(diff) else None
@@ -272,15 +275,15 @@ def truncation_control(model, rows, owner, images, full_predictions):
             if full_hits[query] - prefix_hits[query] == delta:
                 cases[label] = {
                     "query_id": rows[query]["id"],
-                    "prefix_top1_image_id": rows[int(ranked[query, 0])]["id"],
-                    "full_top1_image_id": rows[full_predictions["top1_indices"][query]]["id"],
+                    "prefix_top1_image_id": rows[prefix_ranks[query]]["id"],
+                    "full_top1_image_id": rows[full_ranks[query]]["id"],
                 }
                 break
     record = {
         "effective_queries": int(len(changed)),
         "full_over_512_tokens": sum(length > 512 for length in length_record["llama_lengths"]),
         "unshortened_queries": int(stable.sum()),
-        "unchanged_top1_for_unshortened": True,
+        "unchanged_top1_for_unshortened": True if stable.any() else None,
         "prefix_hits": int(prefix_hits[changed].sum()),
         "full_hits": int(full_hits[changed].sum()),
         "paired_outcomes": dict(sorted(Counter({str(i): int((diff == i).sum()) for i in (-1, 0, 1)}).items())),
@@ -289,6 +292,14 @@ def truncation_control(model, rows, owner, images, full_predictions):
         "examples": cases,
     }
     write_json(RESULTS / "urban1k-truncation.json", record)
+    with (RESULTS / "urban1k-truncation-pairs.csv").open("w", encoding="utf-8", newline="") as stream:
+        out = csv.writer(stream, lineterminator="\n")
+        out.writerow(["query_image_id", "clip_full_tokens", "llama_full_tokens", "shortened",
+                      "prefix_top1_image_id", "full_top1_image_id", "prefix_hit", "full_hit"])
+        for index, row in enumerate(rows):
+            out.writerow([row["id"], length_record["clip_lengths"][index], length_record["llama_lengths"][index],
+                          int(not stable[index]), rows[prefix_ranks[index]]["id"], rows[full_ranks[index]]["id"],
+                          prefix_hits[index], full_hits[index]])
     print("Truncation control:", record, flush=True)
 
 
@@ -296,7 +307,7 @@ def summarize():
     paper = {"flickr30k": {"clip": (85.2, 65.0), "llm2clip": (93.0, 83.5)},
              "urban1k": {"clip": (68.3, 55.6), "llm2clip": (91.5, 94.1)}}
     with (RESULTS / "retrieval.csv").open("w", encoding="utf-8", newline="") as output:
-        out = csv.writer(output)
+        out = csv.writer(output, lineterminator="\n")
         out.writerow(["dataset", "direction", "clip_hits", "llm2clip_hits", "queries", "clip_r1_percent",
                       "llm2clip_r1_percent", "gain_pp", "paper_clip_r1_percent", "paper_llm2clip_15m_r1_percent"])
         for dataset in DATASETS:

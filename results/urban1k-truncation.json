@@ -1,0 +1,30 @@
+{
+  "effective_queries": 1000,
+  "full_over_512_tokens": 0,
+  "unshortened_queries": 0,
+  "unchanged_top1_for_unshortened": null,
+  "prefix_hits": 870,
+  "full_hits": 951,
+  "paired_outcomes": {
+    "-1": 10,
+    "0": 899,
+    "1": 91
+  },
+  "gain_percentage_points": 8.1,
+  "bootstrap_95_percent_interval_pp": [
+    6.2,
+    10.100000000000001
+  ],
+  "examples": {
+    "gained": {
+      "query_id": "19",
+      "prefix_top1_image_id": "466",
+      "full_top1_image_id": "19"
+    },
+    "lost": {
+      "query_id": "33",
+      "prefix_top1_image_id": "33",
+      "full_top1_image_id": "939"
+    }
+  }
+}

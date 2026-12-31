@@ -1,0 +1,32 @@
+{
+  "paper_doi": "10.1609/aaai.v40i7.37427",
+  "upstream_commit": "e0f15d7b1942c3cc5a73045448bfb31c1346ffd6",
+  "models": {
+    "openai/clip-vit-large-patch14": "32bd64288804d66eefd0ccbe215aa642df71cc41",
+    "microsoft/LLM2CLIP-Openai-L-14-224": "6b8a11a94ff380fa220dfefe73ac9293d2677575",
+    "microsoft/LLM2CLIP-Llama-3-8B-Instruct-CC-Finetuned": "97f7d164a1eb89a79e344b21c7a1be7eee265d2e"
+  },
+  "datasets": {
+    "flickr30k": {
+      "images": 1000,
+      "captions": 5000,
+      "manifest_sha256": "2438bbb8491247d86736cd11e4b07af80c34231774e932966e614938e3ae3d8f"
+    },
+    "urban1k": {
+      "images": 1000,
+      "captions": 1000,
+      "manifest_sha256": "d4eec1454ab61ee7625c33891405075ea3e354c33368c1788b820f6cc6f7b175"
+    }
+  },
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "driver": "535.230.02",
+  "python": "3.11.12",
+  "torch": "2.4.1+cu121",
+  "transformers": "4.40.2",
+  "llm2vec": "0.2.2",
+  "cuda_peak_allocated_mib": {
+    "clip": 2191.4,
+    "llama": 14551.6,
+    "llm2clip": 1398.3
+  }
+}
